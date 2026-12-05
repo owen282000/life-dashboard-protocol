@@ -28,7 +28,7 @@ A receiver that stores records and days does this for every request. Steps 1 to 
    - Keep with every stored record, day and Screen Time day the `sequence` of the payload it came from.
    - Keep every deletion as a tombstone: record type, `uuid`, `sequence`, and the `timestamp` of the payload that deleted the record (R18, R25).
    - A record or a day replaces the stored one unless the stored one came from a payload with a higher `sequence`. A payload without `sequence` applies (R31).
-   - A record whose `uuid` has a tombstone with a higher `sequence` stays deleted. Where the two cannot be compared by `sequence`, it stays deleted unless the payload's `timestamp` is later than the tombstone's (R25). A deletion does not remove a stored copy that came from a payload with a higher `sequence`.
+   - A record whose `uuid` has a tombstone with a higher `sequence` stays deleted. Where the two cannot be compared by `sequence`, it stays deleted when the payload's `timestamp` is earlier than the tombstone's (R25). A deletion does not remove a stored copy that came from a payload with a higher `sequence`.
    - A payload whose `sequence` was already applied is skipped as a whole. A payload with a lower `sequence` than one already applied is not (R31).
    - When a newer copy of an `exercise` leaves out `kcal` or `meters`, or a Screen Time day comes again without `slots`, keep the stored ones (R34).
    - Recognise a new install, see [A new install](#a-new-install).
@@ -87,7 +87,7 @@ Payloads normally arrive in order. They can arrive out of order when one waited 
 - **The same payload again has the same `sequence` and the same bytes.** Skip it. Records would survive a repeat, but a [bucket](#buckets) without `complete` that is combined twice counts its samples twice (R10).
 - **A lower `sequence` than one already applied is a late payload, not a stale one.** It holds records that no later payload repeats. Apply its records. A receiver MUST NOT drop it as a whole (R31).
 - **`sequence` settles conflicts (R17).** A record or a day replaces the stored one unless the stored one came from a payload with a higher `sequence`. This one rule covers records, `daily_totals`, `activity_rings` and Screen Time days.
-- **A missing `sequence` means unknown, not 0 (R31).** Test pings and heartbeats have none, and neither do payloads of app versions before Android 1.18.0 (Screen Time: 1.21.0) and iOS 1.6.0. A payload without `sequence` applies: its records and days replace what is stored. The one thing it does not overrule is a tombstone with a later `timestamp`, see [Tombstones](#tombstones).
+- **A missing `sequence` means unknown, not 0 (R31).** Test pings and heartbeats have none, and neither do payloads of app versions before Android 1.18.0 (Screen Time: 1.21.0) and iOS 1.6.0. A payload without `sequence` applies: its records and days replace what is stored. The one thing it does not overrule is a tombstone with a later `timestamp` than its own, see [Tombstones](#tombstones).
 
 On Android, `health_connect` and `screen_time` payloads share one counter, so within one `source` the numbers go up but skip. Gaps are normal on both platforms.
 
@@ -102,9 +102,11 @@ A deletion that arrives late does not undo a newer copy: when the stored record 
 **When `sequence` cannot decide, `timestamp` does (R25).** `sequence` orders the payloads of one install. After [a new install](#a-new-install) the receiver forgets the stored numbers, and a tombstone can no longer be compared by `sequence` with what arrives. Without another rule, a payload of the old install that is sent again, from a captured request, would bring a deleted record back. So:
 
 - When the tombstone and the arriving payload both have a `sequence` of the same install, `sequence` decides, as above.
-- In every other case, because the tombstone's `sequence` was forgotten at a new install, or because the tombstone or the payload never had one, a record with that `uuid` is stored again only from a payload whose `timestamp` is later than the `timestamp` kept with the tombstone. A payload with an equal or an earlier `timestamp` leaves it deleted.
+- In every other case, because the tombstone's `sequence` was forgotten at a new install, or because the tombstone or the payload never had one, a record with that `uuid` stays deleted when it arrives in a payload whose `timestamp` is earlier than the `timestamp` kept with the tombstone. A payload with the same or a later `timestamp` stores it again. The same `timestamp` counts as not earlier, so that a record in the payload that carried the deletion is stored, as [Deletions](#deletions) asks.
 
 A new install builds its payloads after everything the old install built, so its records pass, also one that is written again under a deleted `uuid`. A payload from before the deletion does not, however it arrives. Compare the instants, not the strings: Android writes a fraction of a second and iOS does not.
+
+A receiver MAY apply the `timestamp` test next to `sequence` in the first case as well, and keep a record deleted when either says the payload is older, as the [reference receivers](../receivers/) do. Within one install the two orders agree, unless the phone's clock was set back between two payloads.
 
 ```json
 { "timestamp": "2026-12-01T09:00:00Z", "source": "health_connect", "app_version": "1.36.0", "sequence": 80,
@@ -183,7 +185,7 @@ For each entry, drop the stored record with that `uuid` from the record type nam
 
 - **Per-sample types on Android.** A deletion in `heart_rate`, `speed`, `power`, `cycling_pedaling_cadence`, `steps_cadence` or `skin_temperature` names the Health Connect record, while its samples arrived as `<record id>#<epoch milliseconds>`. Drop every stored sample whose `uuid` starts with that id followed by `#`. Such a record is always sent with all of its samples, so when samples of a record id arrive, a receiver can also replace every stored sample of that id with the ones in the payload; that removes samples the source took out when it rewrote the record.
 - **An unknown `uuid` is not an error.** The record may never have reached this receiver. Ignore it.
-- **A deleted `uuid` can come back.** Some sources revise a record by deleting it and writing it again under the same id. When a record arrives in a payload with a higher `sequence` than the one that deleted it, store it again. Where `sequence` cannot be compared, a later `timestamp` takes its place (R25, [Tombstones](#tombstones)).
+- **A deleted `uuid` can come back.** Some sources revise a record by deleting it and writing it again under the same id. When a record arrives in a payload with a higher `sequence` than the one that deleted it, store it again. Where `sequence` cannot be compared, `timestamp` takes its place: the payload must not be older than the deletion (R25, [Tombstones](#tombstones)).
 - **Deletions first.** Within one payload, apply `deleted_records` before the records. Android 1.18.0 to 1.21.0 could name a `uuid` as deleted and send it as a record in the same payload; the current apps never do.
 - **A deletion can arrive twice.** Dropping a record that is already gone changes nothing.
 - **iOS** has its own cases: a sleep deletion names a stage ([Sleep](#sleep)), and an active energy sample is named under both `active_calories` and `total_calories`. See [platforms.md](platforms.md#deletions-on-ios).
