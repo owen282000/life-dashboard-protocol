@@ -45,13 +45,19 @@ jobs:
 
   python:
     name: Python receiver (Python ${{ matrix.python }})
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        # The oldest the README promises, which is the python3 of macOS, and the newest.
-        python: ["3.9", "3.15"]
+        include:
+          # The oldest the README promises, which is the python3 of macOS. setup-python has
+          # no 3.9 for the newest Ubuntu, so this one runs on the release before it.
+          - python: "3.9"
+            os: ubuntu-24.04
+          # And the newest.
+          - python: "3.15"
+            os: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -156,7 +162,7 @@ jobs:
 
   curl:
     name: The signed curl example against the Python receiver (Python 3.9)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # setup-python has no 3.9 for the newest Ubuntu
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
