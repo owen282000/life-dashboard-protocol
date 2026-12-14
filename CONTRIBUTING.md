@@ -43,6 +43,8 @@ python3 vectors/generate.py --check
 python3 vectors/check_schema.py
 python3 .github/scripts/check_docs.py
 (cd vectors/answers && sha256sum -c SHA256SUMS)
+(cd vectors && sha256sum -c SHA256SUMS)
+python3 .github/scripts/test_check_receiver.py
 pytest -q receivers/python
 (cd receivers/typescript && npm test)
 python3 vectors/check_receiver.py --level may --start "python3 receivers/python/receiver.py --host 127.0.0.1 --port {port} --db {dir}/receiver.db" --state-command "python3 receivers/python/receiver.py --db {dir}/receiver.db --state"

@@ -14,6 +14,7 @@ The payload vectors are not captured from a phone. [generate.py](generate.py) bu
 | [check_receiver.py](check_receiver.py) | Posts the cases to a running receiver and checks the statuses, and with a state command what it holds: status only, or status and storage, see [Check your receiver in CI](#check-your-receiver-in-ci) |
 | [check_sender.py](check_sender.py) | Checks one captured request of a sender, see [Check your sender](#check-your-sender) |
 | [requirements.txt](requirements.txt) | The pinned packages `check_schema.py` needs |
+| [SHA256SUMS](SHA256SUMS) | The SHA-256 of `check_receiver.py` and `payloads.json`, for a copy of the two in another repository |
 | [answers/](answers/) | The optional [signed answer](../spec/answers.md): the integration's vectors, with [SHA256SUMS](answers/SHA256SUMS) |
 
 ## payloads.json
@@ -47,7 +48,7 @@ Every case has:
 - `days`: by key (`daily_totals`, `screen_time`, `activity_rings`), then by `date`, the day as it arrived in the payload that won. A day of `daily_totals` is merged per field with what was held, and a `screen_time` day without `slots` keeps the stored `slots` and `slot_minutes`.
 - `buckets`: by payload key, then by `bucket_start`, the window as it is held: as it arrived, or combined with what was held when it arrived again without `complete`.
 
-A receiver that stores less, for example no days or no buckets, compares only the part of `state` it keeps.
+A receiver that stores less, fewer types or fewer fields, is compared on what it keeps, see [A receiver that keeps less](#a-receiver-that-keeps-less).
 
 ### The receiver's clock
 
@@ -231,7 +232,7 @@ python3 vectors/check_receiver.py --level should --clock-header X-Test-Clock \
 A run is one of two kinds, and it says which in its second line and again at the end:
 
 - **Status only**, without `--state-command`. It checks what the responses show. A receiver that answers `2xx` to every validly signed body passes the cases that are about storage: the same record twice, deletions, tombstones, late payloads, merged `daily_totals`, iOS nights, buckets, a test ping that stores nothing. That is most cases, so this run does not show that a receiver conforms. A forwarder that stores nothing passes it, which is what such a run is for. Its last line starts with `Result: status only`.
-- **Status and storage**, with `--start` and `--state-command`. After each case the checker also compares what the receiver holds with the case's `state`. When every `must` case passes this way, and only then, the run ends with `Result: status and storage. This receiver passes the MUST cases`. That is what a conforming receiver shows ([Receivers, forwarders and senders](../spec/README.md#conformance)), and what the statement that it [speaks the Life Dashboard Protocol 1.x](../GOVERNANCE.md#the-name) rests on.
+- **Status and storage**, with `--start` and `--state-command`. After each case the checker also compares what the receiver holds with the case's `state`, as far as the state command prints it. When every `must` case passes this way, and only then, the run ends with `Result: status and storage. This receiver passes the MUST cases`, followed by what was compared. That is what a conforming receiver shows ([Receivers, forwarders and senders](../spec/README.md#conformance)), and what the statement that it [speaks the Life Dashboard Protocol 1.x](../GOVERNANCE.md#the-name) rests on.
 
 It checks, for every request:
 
@@ -250,13 +251,51 @@ python3 vectors/check_receiver.py --level may --clock-header X-Test-Clock \
 ```
 
 - `{dir}` is an empty directory the checker makes for each case and removes afterwards, the same one in both commands, for a database or a file. `{port}` is replaced in the state command too, for one that asks the running receiver.
-- The state command runs while the receiver still runs, with `LIFE_DASHBOARD_SECRET` set. It prints one JSON object with any of `records`, `days`, `buckets` and `hrv`; only the parts it prints are compared, so a receiver that stores no days leaves `days` out. `hrv` is the method per `uuid` or `bucket_start`, as in the case.
+- The state command runs while the receiver still runs, with `LIFE_DASHBOARD_SECRET` set. It prints one JSON object with any of `records`, `days`, `buckets` and `hrv`, in the shape of the case's `state`: `records` by type and `uuid`, `days` by key and `date`, `buckets` by type and `bucket_start`. `hrv` is the method per `uuid` or `bucket_start`, as in the case. It prints the types and fields the receiver keeps, and nothing else, see [A receiver that keeps less](#a-receiver-that-keeps-less).
 - Numbers may differ in their last digits, as an average computed in another order does.
 - A state command is code you write for the test: it reads the store, and should not be a route of the receiver that anyone can call.
 
 - With `--clock-header NAME` the checker sends the `clock` of every request in that header, for a receiver that reads its clock from it while it is tested, see [The receiver's clock](#the-receivers-clock). Without it the 19 cases with `needs_clock` are skipped and listed, and every other case runs on the clock of the machine.
 
 Both reference receivers print their state with `--state`, and read `X-Test-Clock` when they are started with `--test-clock`.
+
+### A receiver that keeps less
+
+A receiver may leave out record types and fields it has no use for (R4), and is held to what it keeps. The checker takes that from the state command, over the whole run: a type it prints in any case, also as an empty `{}`, and a field it prints on any record, day or bucket of that type. In every case, then:
+
+- Of every type it keeps, every record, day and bucket of the case's `state` has to be there, under its `uuid`, `date` or `bucket_start`, and no other. A missing record fails, and so does one that should not be there: deleted (R8), held back by a tombstone (R25), or brought back by a payload of an earlier install (R38).
+- Of each of those, every field it keeps has to be there with the case's value. A field it prints that the case does not have fails: a value made up, or left over from an older copy where the case has none. A `null` counts as a field left out. Fields inside a field, such as the stages of a night, follow the same rule, and an array has to have as many items as the case's.
+- A type or a field it prints in no case is not compared. One it prints in some cases and leaves out in another is compared in that other case too: there it holds nothing of it.
+- `hrv` is compared for the `heart_rate_variability` records and buckets it keeps.
+
+So what a receiver keeps is compared as strictly as before. A record or a window that a case is about cannot be dropped to make the case pass, and a value cannot be stored in part: a field it keeps elsewhere has to be right here too.
+
+A case with nothing of a type the receiver keeps, in its `state` or in the bodies it posts, such as a Screen Time day for a receiver without `screen_time`, is checked on status only. Its line says `state not compared`, the count after the cases says how many there were, and the result says how many of them are `must` cases. A run whose state command prints no type of `records`, `days` or `buckets` in any case compares nothing: its result says that, does not say that the receiver passes, and it exits with `1`.
+
+For example a receiver that keeps steps with their count, the steps of a day, and step buckets without `bucket_end`, `sources` and `complete`. After the case `android-sync` its state command prints:
+
+```json
+{
+  "records": {"steps": {"eb52b2c4-e3f7-49f3-8f92-34ca86640305": {
+    "uuid": "eb52b2c4-e3f7-49f3-8f92-34ca86640305", "start_time": "2026-11-20T06:00:00Z",
+    "end_time": "2026-11-20T07:00:00Z", "count": 412}}},
+  "days": {"daily_totals": {
+    "2026-11-18": {"date": "2026-11-18", "steps": 9874},
+    "2026-11-19": {"date": "2026-11-19", "steps": 12043},
+    "2026-11-20": {"date": "2026-11-20", "steps": 1204}}},
+  "buckets": {"steps": {}}
+}
+```
+
+`buckets.steps` holds nothing in this case, and says that the receiver keeps it. The run ends with:
+
+```text
+89 passed, 0 failed, 0 skipped, 6 not compared on storage
+...
+Result: status and storage. This receiver passes the MUST cases of the Life Dashboard Protocol 1.3.0 vectors, on the status of every response and on what it stores, as far as its state command prints it: records of 1 type, days of 1 type and buckets of 1 type, with 9 fields. 3 MUST cases had nothing of those types and passed on status only.
+```
+
+The line `Compared:` above it names the types and fields that were printed in no case. CI runs this receiver: the Python reference receiver behind [thin_state.py](../.github/scripts/thin_state.py), which leaves out everything else.
 
 ### Options
 
@@ -296,6 +335,8 @@ jobs:
           --start "./my-receiver --port {port} --db {dir}/db"
           --state-command "./my-receiver --db {dir}/db --dump"
 ```
+
+Instead of fetching them, you can copy `check_receiver.py` and `payloads.json` of a tag into your repository and pass `--vectors payloads.json` the same way. [SHA256SUMS](SHA256SUMS) at the same tag holds their checksums from the release after 1.3.0 on: `sha256sum -c SHA256SUMS` next to the two files shows that a copy is still the tag's.
 
 The checker starts the receiver fresh for every case, with `LIFE_DASHBOARD_SECRET` set to the secret of that case, so every case runs. For a receiver that runs already, started with the secret most cases use, `python3 check_receiver.py http://127.0.0.1:8765/ --secret "$SECRET" --wait 60 --vectors payloads.json` checks status only, and skips the three cases with another secret.
 
@@ -373,5 +414,7 @@ pip install -r vectors/requirements.txt
 python3 vectors/check_schema.py        # every body a sender may write against schema/payload.schema.json
 python3 vectors/check_sender.py --vectors
 ```
+
+After a change to `check_receiver.py` or `payloads.json`, write their checksums again: `cd vectors && sha256sum check_receiver.py payloads.json > SHA256SUMS`. CI checks them.
 
 Raise `VECTORS_VERSION` in `generate.py` when a case of `payloads.json` changes meaning or a case is added that an existing receiver can fail, `SENDER_VECTORS_VERSION` for `senders.json` and `MALFORMED_VERSION` for `malformed.json`, so a copy elsewhere can tell it is behind. Every case of `payloads.json` has a row in the table under [Cases](#cases); CI checks that. A case that needs a later specification than 1.0 says so in `since`; `check_schema.py` does not hold such a case to a schema of an earlier version.

@@ -6,7 +6,15 @@ Each version lists the app versions it describes, then what was **Added** (minor
 
 ## [Unreleased]
 
-Nothing yet.
+### Changed
+
+- `check_receiver.py` compares only what the state command prints. A receiver that keeps less than a payload carries, fewer record types or fewer fields, no longer fails a case or has to print values it does not keep. What it prints is compared as strictly as before: of every type it prints in any case, every record, day and bucket of the case by `uuid`, `date` or `bucket_start`, and no other, and every field it prints in any case with the case's value. A deleted record that is still held, a missing one, a wrong value and a field the case does not have still fail. Every case is now judged once all states are in.
+- Its result says what was compared, such as "records of 1 type, days of 1 type and buckets of 1 type, with 9 fields". A case with nothing of a type the receiver keeps passes on status only and is counted apart. A state command that prints no type at all, such as `{"hrv": {}}`, no longer gives "This receiver passes the MUST cases": the run says that nothing was compared and exits with `1`.
+- `vectors/SHA256SUMS` holds the checksums of `check_receiver.py` and `payloads.json`, for a copy of the two in another repository. CI checks it.
+
+### Clarified
+
+- A receiver may leave out fields it has no use for, as it may leave out record types (R4), and is held to the types and fields it keeps. It does not make up a value, and does not keep a field with another value than the rules give it. No new requirement.
 
 ## [1.3.0] - 2026-12-05
 

@@ -49,7 +49,7 @@ jobs:
           --state-command "./my-receiver --db {dir}/db --dump"
 ```
 
-The checker starts your receiver fresh for every case, with `LIFE_DASHBOARD_SECRET` set to the secret of that case, `{port}` replaced by a free port and `{dir}` by an empty directory, and stops it afterwards. After the requests of a case it runs the state command, which prints what the receiver holds as JSON: `records` by type and `uuid`, `days` by key and `date`, `buckets` by type and `bucket_start`, or the part of those your receiver keeps. [vectors/README.md](vectors/README.md#what-the-receiver-stores) has the details. It needs Python 3.11 or newer and nothing else. `--level should` adds the SHOULD cases.
+The checker starts your receiver fresh for every case, with `LIFE_DASHBOARD_SECRET` set to the secret of that case, `{port}` replaced by a free port and `{dir}` by an empty directory, and stops it afterwards. After the requests of a case it runs the state command, which prints what the receiver holds as JSON: `records` by type and `uuid`, `days` by key and `date`, `buckets` by type and `bucket_start`, or the part of those your receiver keeps: a type or a field it does not print is not compared. [vectors/README.md](vectors/README.md#a-receiver-that-keeps-less) has the details. It needs Python 3.11 or newer and nothing else. `--level should` adds the SHOULD cases.
 
 Without `--state-command` the same checker checks status only. That is the run for a forwarder, and it says so in its last line. It does not show that a receiver conforms.
 

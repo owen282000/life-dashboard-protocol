@@ -40,6 +40,9 @@ jobs:
       - name: The answer vectors are the bytes their README names
         run: sha256sum -c SHA256SUMS
         working-directory: vectors/answers
+      - name: SHA256SUMS holds the checksums of check_receiver.py and payloads.json
+        run: sha256sum -c SHA256SUMS
+        working-directory: vectors
       - name: Links, payload examples, one version everywhere, every case in the table
         run: python .github/scripts/check_docs.py
 
@@ -129,6 +132,40 @@ jobs:
           --state-command "python receivers/python/receiver.py --db {dir}/receiver.db --state"
           | tee own-clock.txt && grep -q "^Result: status and storage. This receiver passes the MUST cases" own-clock.txt
           && grep -q " 0 failed, 19 skipped" own-clock.txt && grep -q "^19 cases skipped for the clock" own-clock.txt
+      # A receiver that keeps less (R4): the example in vectors/README.md, the Python receiver behind thin_state.py,
+      # which prints steps with four fields, the steps of a day and step buckets without bucket_end, sources and complete.
+      - name: How check_receiver.py compares a state, unit tests
+        run: python .github/scripts/test_check_receiver.py
+      - name: A receiver that keeps less, every case, status and storage
+        run: >
+          python vectors/check_receiver.py --level may --clock-header X-Test-Clock
+          --start "python receivers/python/receiver.py --host 127.0.0.1 --port {port} --db {dir}/receiver.db --test-clock"
+          --state-command "python receivers/python/receiver.py --db {dir}/receiver.db --state
+          | python .github/scripts/thin_state.py --keep records.steps:uuid,start_time,end_time,count
+          --keep days.daily_totals:date,steps --keep buckets.steps:bucket_start,total,sample_count"
+          | tee thin.txt && grep -q "^Result: status and storage. This receiver passes the MUST cases" thin.txt
+          && grep -q "as far as its state command prints it: records of 1 type, days of 1 type and buckets of 1 type, with 9 fields" thin.txt
+          && grep -q " 0 failed, 0 skipped, [1-9][0-9]* not compared on storage" thin.txt
+      # And the same receiver broken on purpose: a record left out, a value changed, and a state with nothing in it.
+      # Each run has to fail, and none may say that the receiver passes.
+      - name: A receiver that keeps less and loses a record, a value or everything, has to fail
+        run: |
+          start="python receivers/python/receiver.py --host 127.0.0.1 --port {port} --db {dir}/receiver.db"
+          state="python receivers/python/receiver.py --db {dir}/receiver.db --state | python .github/scripts/thin_state.py --keep records.steps:uuid,count --keep days.daily_totals:date,steps"
+          for broken in "--drop records.steps" "--change records.steps.count" "--nothing"; do
+            case "$broken" in
+              --drop*) says="^FAIL  must   android-sync .*state.records.steps.eb52b2c4-e3f7-49f3-8f92-34ca86640305 is missing" ;;
+              --change*) says="^FAIL  must   android-sync .*count is 413, expected 412" ;;
+              *) says="^Result: status and storage, but nothing the receiver stores was compared" ;;
+            esac
+            if python vectors/check_receiver.py --start "$start" --state-command "$state $broken" > broken.txt; then
+              cat broken.txt; echo "::error::check_receiver.py passed a state with $broken"; exit 1
+            fi
+            if grep -q "passes the MUST cases of" broken.txt || ! grep -q "$says" broken.txt; then
+              cat broken.txt; echo "::error::check_receiver.py did not fail a state with $broken as it should"; exit 1
+            fi
+            tail -n 1 broken.txt
+          done
       # Status only: what a run against a URL or without a state command checks, and what it has to say about itself.
       - name: Python receiver, every case, status only
         run: >
