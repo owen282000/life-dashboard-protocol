@@ -25,7 +25,7 @@ Every case has:
 
 - `name` and `about`: what it shows.
 - `level`: `must`, `should` or `may`, see [Levels](#levels).
-- `since`: the version of the specification the case needs, such as `"1.2.0"`, when that is later than 1.0. A receiver built for an earlier version skips the case. `"1.4.0"` is the text of the next version, which `main` holds as a draft.
+- `since`: the version of the specification the case needs, such as `"1.2.0"`, when that is later than 1.0. A receiver built for an earlier version skips the case.
 - `needs_clock`: `true` when the state is only reached with the receiver's clock set to the `clock` of each request, see [The receiver's clock](#the-receivers-clock). Without it such a case is skipped.
 - `secret`: the receiver's signing secret for the whole case.
 - `requests`: posted in order to one fresh receiver. Each has `body` or `body_base64`, `signature`, `clock` and `expect`.
@@ -60,7 +60,7 @@ A case says `"needs_clock": true` when its state is only reached that way: every
 
 ## Levels
 
-Each case rests on rules of the specification, numbered in [spec/README.md](../spec/README.md#conformance). The MUSTs for a receiver are R1 to R13, R25, R27, R29 to R33 and R38 to R43; the SHOULDs are R14 to R24, R26, R28 and R34 to R37. The numbers from R25 on are from version 1.2, those from R38 on from version 1.3, and R41 to R43 from the text of the next version, 1.4, which `main` holds as a draft. The cases that need them say `"since": "1.2.0"`, `"1.3.0"` or `"1.4.0"`. The table under [Cases](#cases) names the rules.
+Each case rests on rules of the specification, numbered in [spec/README.md](../spec/README.md#conformance). The MUSTs for a receiver are R1 to R13, R25, R27, R29 to R33 and R38 to R43; the SHOULDs are R14 to R24, R26, R28 and R34 to R37. The numbers from R25 on are from version 1.2, those from R38 to R40 from version 1.3, and R41 to R43 from version 1.4. The cases that need them say `"since": "1.2.0"`, `"1.3.0"` or `"1.4.0"`. The table under [Cases](#cases) names the rules.
 
 - **must**: a receiver that meets every MUST passes it. The signature checks (the whole header is compared, so a missing `sha256=` prefix or uppercase hex is a mismatch), test pings and heartbeats that store nothing, records keyed on `uuid`, deletions applied before the records of the same payload, also when the payload carries a `writeback` block, a deleted `uuid` that is written again by a later payload, also when the phone's clock was set back in between, unknown fields and an unknown `source` accepted, a payload without `sequence` applied, a `sequence` that is not a whole number from 0 to 2^53 - 1 read as none, a `protocol` with major version 1 or `null` read as 1.x, a body nested 64 levels deep and a surrogate pair written as two escapes read, and for a receiver that stores buckets: no payload applied twice, a window replaced on `complete` and combined otherwise. And the bodies that leave nothing behind: one that is not JSON as every receiver reads it (bytes that are not UTF-8, `NaN`, half a body, half a surrogate pair, a number beyond a double), one nested deeper than 64 levels, one with a name twice in one object, and one of another major version. In those cases the empty state and an answer at all are the MUST (R11, R29, R39, R42); the `400` is a SHOULD, marked with `"status_level": "should"` and checked from level `should` on.
 - **should**: it also takes a SHOULD: letting `sequence` settle a late payload, a day, a deletion or a whole bucket, keeping deletions as tombstones, noticing a reinstall, merging `daily_totals` per field, keeping `kcal`, `meters` and `slots` that a newer copy leaves out, taking a deleted stage out of an iOS night, replacing an iOS night or period that comes back under a new `uuid`, and answering exactly `400` to another major version or to a body the protocol does not read. The cases with a reinstall rest on MUSTs that bind a receiver once it follows a SHOULD: R25 for one that keeps tombstones (R18), R38, R41 and R43 for one that lets `sequence` settle conflicts and recognises a new install (R17 to R19), and R40 for one that compares times. That is why they are `should` cases.
@@ -292,7 +292,7 @@ For example a receiver that keeps steps with their count, the steps of a day, an
 ```text
 89 passed, 0 failed, 0 skipped, 6 not compared on storage
 ...
-Result: status and storage. This receiver passes the MUST cases of the Life Dashboard Protocol 1.3.0 vectors, on the status of every response and on what it stores, as far as its state command prints it: records of 1 type, days of 1 type and buckets of 1 type, with 9 fields. 3 MUST cases had nothing of those types and passed on status only.
+Result: status and storage. This receiver passes the MUST cases of the Life Dashboard Protocol 1.4.0 vectors, on the status of every response and on what it stores, as far as its state command prints it: records of 1 type, days of 1 type and buckets of 1 type, with 9 fields. 3 MUST cases had nothing of those types and passed on status only.
 ```
 
 The line `Compared:` above it names the types and fields that were printed in no case. CI runs this receiver: the Python reference receiver behind [thin_state.py](../.github/scripts/thin_state.py), which leaves out everything else.
@@ -321,7 +321,7 @@ jobs:
   protocol:
     runs-on: ubuntu-latest
     env:
-      PROTOCOL: "1.3.0"
+      PROTOCOL: "1.4.0"
     steps:
       - uses: actions/checkout@v7
       - name: Fetch the checker and the vectors
@@ -336,7 +336,7 @@ jobs:
           --state-command "./my-receiver --db {dir}/db --dump"
 ```
 
-Instead of fetching them, you can copy `check_receiver.py` and `payloads.json` of a tag into your repository and pass `--vectors payloads.json` the same way. [SHA256SUMS](SHA256SUMS) at the same tag holds their checksums from the release after 1.3.0 on: `sha256sum -c SHA256SUMS` next to the two files shows that a copy is still the tag's.
+Instead of fetching them, you can copy `check_receiver.py` and `payloads.json` of a tag into your repository and pass `--vectors payloads.json` the same way. [SHA256SUMS](SHA256SUMS) at the same tag holds their checksums from 1.4.0 on: `sha256sum -c SHA256SUMS` next to the two files shows that a copy is still the tag's.
 
 The checker starts the receiver fresh for every case, with `LIFE_DASHBOARD_SECRET` set to the secret of that case, so every case runs. For a receiver that runs already, started with the secret most cases use, `python3 check_receiver.py http://127.0.0.1:8765/ --secret "$SECRET" --wait 60 --vectors payloads.json` checks status only, and skips the three cases with another secret.
 
@@ -346,7 +346,7 @@ The other half: the sample payloads in your tests should be ones the apps can se
 
 ```sh
 pip install jsonschema==4.26.0 rfc3339-validator==0.1.4
-curl -fsSLO "https://raw.githubusercontent.com/owen282000/life-dashboard-protocol/1.3.0/schema/payload.schema.json"
+curl -fsSLO "https://raw.githubusercontent.com/owen282000/life-dashboard-protocol/1.4.0/schema/payload.schema.json"
 python3 -c 'import json, sys, jsonschema as j; v = j.Draft7Validator(json.load(open("payload.schema.json")), format_checker=j.Draft7Validator.FORMAT_CHECKER); [v.validate(json.load(open(p))) for p in sys.argv[1:]]' tests/payloads/*.json
 ```
 
