@@ -1,8 +1,8 @@
-# Life Dashboard Protocol 1.3.0
+# Life Dashboard Protocol 1.4.0
 
-Version 1.3.0, 2026-12-05. Changes follow [Versioning](#versioning).
+Version 1.4.0, 2026-12-14. Changes follow [Versioning](#versioning).
 
-> **This is `main`: the released version plus the draft of the next one.** The released specification is the text at the latest tag: the [latest release](https://github.com/owen282000/life-dashboard-protocol/releases/latest), today [1.3.0](https://github.com/owen282000/life-dashboard-protocol/tree/1.3.0/spec). What `main` adds to it is listed under [Rules in the draft of 1.4](#rules-in-the-draft-of-14) and binds nobody until a release carries it. Build against the tag; read `main` to see what is coming.
+> **This is `main`.** Today it holds the released version, [1.4.0](https://github.com/owen282000/life-dashboard-protocol/tree/1.4.0/spec), and no draft of the next one. A change merged for the next version is listed here once it is in, and binds nobody until a release carries it. Build against the [latest release](https://github.com/owen282000/life-dashboard-protocol/releases/latest).
 
 The Life Dashboard Protocol is how a phone sends its health data and screen time to a server of the user's choice. An app on the phone reads Health Connect (Android) or Apple Health (iOS), and on Android the phone's screen time, and posts what changed as JSON to an address the user entered. The request is signed with HMAC-SHA256 when the user set a secret. There is no service in between: the phone talks to the receiver directly.
 
@@ -80,7 +80,7 @@ This section is the one list of requirements. The other documents explain them a
 
 - A **conforming receiver** meets every rule under [Receiver: MUST](#receiver-must): R1 to R13, R25, R27, R29 to R33 and R38 to R43. How that is shown, and what a forwarder is held to, is under [Receivers, forwarders and senders](#receivers-forwarders-and-senders).
 - A **conforming sender** meets every rule under [Sender: MUST](#sender-must): S1 to S12 and S18 to S20. The Life Dashboard apps at the versions under [Specification and app versions](#specification-and-app-versions) are the senders this version describes; a sender that is not one of them follows the same rules.
-- Rules keep their number for good. A later version appends new ones after the highest number, so the numbers under a heading are not consecutive: R1 to R24 and S1 to S7 are from version 1.0, R25 to R37 and S8 to S17 from version 1.2 ([what that means for a 1.1 receiver](#rules-added-in-12)), R38 to R40, S18 and S19 from version 1.3 ([what that means for a 1.2 receiver](#rules-added-in-13)), and R41 to R43 and S20 from the draft of version 1.4 ([what that means for a 1.3 receiver](#rules-in-the-draft-of-14)).
+- Rules keep their number for good. A later version appends new ones after the highest number, so the numbers under a heading are not consecutive: R1 to R24 and S1 to S7 are from version 1.0, R25 to R37 and S8 to S17 from version 1.2 ([what that means for a 1.1 receiver](#rules-added-in-12)), R38 to R40, S18 and S19 from version 1.3 ([what that means for a 1.2 receiver](#rules-added-in-13)), and R41 to R43 and S20 from version 1.4 ([what that means for a 1.3 receiver](#rules-added-in-14)).
 - [transport.md](transport.md), [payload.md](payload.md), [behaviour.md](behaviour.md), this page and the table of [canonical names](exercise-types.md#canonical-names) in exercise-types.md are normative. [security.md](security.md) is normative only where it repeats a rule of this list with its number, and informative everywhere else; its first section says so. [platforms.md](platforms.md), the rest of [exercise-types.md](exercise-types.md), the examples, the descriptions in the schema and the reference receivers are informative. Where an informative part disagrees with a normative one, the normative one decides and the difference is an error to report.
 - What a receiver does with the bytes of a body is written down in one place, the parsing contract: the table under [Parsing the body](transport.md#parsing-the-body). R29, R30, R39 and R42 are its rules, S10, S18 and S20 the sender's side of it, and [malformed.json](../vectors/README.md#bodies-no-sender-writes) its test input.
 
@@ -234,13 +234,11 @@ Version 1.3 adds R38 to R40, S18 and S19, and sharpens R29, R31, R32, S4, S5, S8
 
 A receiver that conformed to 1.2 reads every 1.3 payload as before. It conforms to 1.3 once it also meets R38 to R40 and the wider R29, R31 and R32. The Life Dashboard apps conform to 1.3 as they are. A sender with a `source` of its own also meets S19, and checks what it writes against S18 and the sharper S4, S5 and S10.
 
-### Rules in the draft of 1.4
+### Rules added in 1.4
 
-This section describes the draft on `main`. It is not released, and until it is, 1.3.0 is the specification.
+Version 1.4 adds R41 to R43 and S20, and rewords R17, R25, R32, R33, R38 and R40. No field is added, no field changes its meaning and no payload of the apps changes. Each change falls under one of the cases of [Requirements in a minor version](#requirements-in-a-minor-version):
 
-The draft adds R41 to R43 and S20, and rewords R17, R25, R32, R33, R38 and R40. No field is added, no field changes its meaning and no payload of the apps changes. Each change falls under one of the cases of [Requirements in a minor version](#requirements-in-a-minor-version):
-
-| Rule | New in the draft | Why a minor version may ask it |
+| Rule | New in 1.4 | Why a minor version may ask it |
 |---|---|---|
 | R41, with R19, R25 and R38 | A receiver orders by the effective time, the earlier of a payload's `timestamp` and its own clock at arrival, and keeps that with what it stores. A `timestamp` in the future is applied and logged | A security fix. One payload with a `timestamp` in the future, from a phone with a wrong clock, was taken for a new install that began in the future. From then on the receiver refused every day total, edit and deletion of the real install, and nothing a phone could send repaired it. It binds a receiver that lets `sequence` settle conflicts or keeps tombstones |
 | R25 | Between a tombstone and a payload of the same install `sequence` decides, and no time. Version 1.3 let a receiver also keep a record deleted when the `timestamp` said the payload was older | Part of the same fix: after the phone's clock was set back, a record that was deleted and written again stayed deleted |
@@ -253,7 +251,7 @@ The draft adds R41 to R43 and S20, and rewords R17, R25, R32, R33, R38 and R40. 
 | R4, [Receivers, forwarders and senders](#receivers-forwarders-and-senders) | No new requirement. A receiver may leave out fields it has no use for, as it may leave out record types, and is held to the types and fields it keeps. The checker compares only what the state command prints | Already met: it writes down what "held to the part of `state` it keeps" said, and asks nothing new of a receiver |
 | S19 | The table of canonical exercise names is corrected in three places, see [exercise-types.md](exercise-types.md#what-130-had-differently) | It binds only a sender with a `source` of its own, and [ADOPTERS.md](../ADOPTERS.md) lists none |
 
-A receiver that conformed to 1.3 reads every payload as before. It conforms to the draft once it keeps effective times instead of timestamps (R41), follows the reworded R25, R33 and R38, stores nothing from a body with a name that stands twice (R42), and says so when two installs share an address (R43). The Life Dashboard apps conform as they are: S20 writes down what their JSON writers already do.
+A receiver that conformed to 1.3 reads every 1.4 payload as before. It conforms to 1.4 once it keeps effective times instead of timestamps (R41), follows the reworded R25, R33 and R38, stores nothing from a body with a name that stands twice (R42), and says so when two installs share an address (R43). The Life Dashboard apps conform as they are: S20 writes down what their JSON writers already do.
 
 ### A later major version
 
@@ -288,7 +286,7 @@ Version 1.2 adds four optional fields that no app sends yet: `method` on `heart_
 
 Version 1.3 adds one optional field that no app sends yet, `method` on a bucket of `heart_rate_variability`, and the rules listed under [Rules added in 1.3](#rules-added-in-13). No payload of the apps changes. The apps at the versions above meet S1 to S12 and S18; S19 does not bind them, and [exercise-types.md](exercise-types.md) says how their exercise types read as canonical names.
 
-The draft of version 1.4 adds no field. The apps at the versions above meet S20 as they are, and the rules it adds are for receivers, see [Rules in the draft of 1.4](#rules-in-the-draft-of-14).
+Version 1.4 adds no field. The apps at the versions above meet S20 as they are, and the rules it adds are for receivers, see [Rules added in 1.4](#rules-added-in-14).
 
 The Life Dashboard receivers at that point are [Life Dashboard for Home Assistant](https://github.com/owen282000/life-dashboard-ha) 1.8.1 and the [Life Dashboard Stack](https://github.com/owen282000/life-dashboard-stack) 1.3.0. Both check the signature and respond with the statuses of [transport.md](transport.md#responses).
 

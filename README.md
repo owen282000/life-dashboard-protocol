@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Spec-1.3.0-30b77e" alt="Specification version 1.3.0"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Spec-1.4.0-30b77e" alt="Specification version 1.4.0"></a>
   <a href="https://github.com/owen282000/life-dashboard-protocol/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/owen282000/life-dashboard-protocol/ci.yml?branch=main&label=CI" alt="CI status"></a>
   <a href="LICENSE-docs"><img src="https://img.shields.io/badge/Spec%20licence-CC%20BY%204.0-blue" alt="Specification licensed under CC BY 4.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/Code%20licence-MIT-blue" alt="Schema, vectors and code licensed under MIT"></a>
@@ -192,7 +192,7 @@ This protocol is new: 1.0.0 is from 4 December 2026, and [ADOPTERS.md](ADOPTERS.
 
 ## Versioning
 
-The specification follows semantic versioning: a patch version changes no rule, a minor version adds optional fields, record types and values, and anything that could break a receiver is a major version. `main` holds the released version plus the draft of the next one; build against the [latest release](https://github.com/owen282000/life-dashboard-protocol/releases/latest). A minor version adds or sharpens a requirement only where the known implementations already meet it, where it comes with something new and optional, or as a security fix that the changelog names. Version 1.0 describes Android app 1.36.0 and iOS app 1.15.0 and later. See [spec/README.md](spec/README.md#versioning) and the [changelog](CHANGELOG.md).
+The specification follows semantic versioning: a patch version changes no rule, a minor version adds optional fields, record types and values, and anything that could break a receiver is a major version. Between two releases `main` holds the released version plus the draft of the next one; build against the [latest release](https://github.com/owen282000/life-dashboard-protocol/releases/latest). A minor version adds or sharpens a requirement only where the known implementations already meet it, where it comes with something new and optional, or as a security fix that the changelog names. Version 1.0 describes Android app 1.36.0 and iOS app 1.15.0 and later. See [spec/README.md](spec/README.md#versioning) and the [changelog](CHANGELOG.md).
 
 What 1.x promises is in [GOVERNANCE.md](GOVERNANCE.md#what-1x-promises): no breaking change within 1.x, a 2.0 announced at least 6 months ahead, and security fixes for the latest 1.x.
 

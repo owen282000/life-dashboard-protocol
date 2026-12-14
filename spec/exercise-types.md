@@ -25,7 +25,7 @@ Every activity has one canonical name, and a canonical name has one meaning, whi
 - **The two middle columns** are what the Life Dashboard apps put in `type` for that activity. A `-` means that platform has no value for exactly that activity.
 - **Counts toward** names the broader canonical name an activity is a kind of: `hand_cycling` is a kind of `biking`, and `running_treadmill` a kind of `running`. A sender sends the most specific name that fits. A receiver that wants fewer groups adds such a row to the name in that column. It is one step: a name that stands in that column has no entry there itself. [Counts toward](#counts-toward) says where each entry comes from.
 - A later minor version can add rows. No version changes the meaning of a row, the name a row counts toward, or takes a row away. A name a receiver does not know is an unknown [kind](README.md#terms) (R4, R24).
-- This table is the draft of the next version. It corrects the table of 1.3.0 in three places, listed under [What 1.3.0 had differently](#what-130-had-differently), and is final from the release that follows.
+- Version 1.4.0 corrects the table of 1.3.0 in three places, listed under [What 1.3.0 had differently](#what-130-had-differently). From 1.4.0 on the table is final in the sense of the point above.
 
 | Canonical name | `type` from `health_connect` | `type` from `healthkit_ios` | Counts toward |
 |---|---|---|---|
@@ -279,7 +279,7 @@ A receiver that takes an iPhone's `type` for a canonical name puts its machine w
 
 ## What 1.3.0 had differently
 
-Version 1.3.0 was the first with this table. The draft of the next version corrects it in three places, before the table is final:
+Version 1.3.0 was the first with this table. Version 1.4.0 corrects it in three places:
 
 | In 1.3.0 | Now | Why |
 |---|---|---|
@@ -287,4 +287,4 @@ Version 1.3.0 was the first with this table. The draft of the next version corre
 | `dance_inspired_training` counted toward `dancing` | It counts toward nothing | Apple puts pilates and barre under it |
 | No entry under Counts toward for `biking_stationary`, `boxing`, `ice_hockey`, `ice_skating`, `roller_hockey`, `rowing_machine`, `running_treadmill`, `stair_climbing_machine`, `swimming_open_water`, `swimming_pool`, `tai_chi` and `weightlifting` | Each counts toward the name in the table | The column was filled in for the names an iPhone sends and left empty for the ones Android sends |
 
-What this means for a receiver that read 1.3.0: an iPhone's core training was filed under `calisthenics`, and is `core_training` from here on. Nothing an app sends changes. S19 binds only a sender with a `source` of its own, and none is known that sent a name under the old table.
+What this means for a receiver that read 1.3.0: an iPhone's core training was filed under `calisthenics`, and is `core_training` from 1.4.0 on. Nothing an app sends changes. S19 binds only a sender with a `source` of its own, and none is known that sent a name under the old table.

@@ -6,15 +6,49 @@ Each version lists the app versions it describes, then what was **Added** (minor
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [1.4.0] - 2026-12-14
+
+A receiver orders payloads by their effective time, the earlier of the `timestamp` and its own clock when the request arrived, so that one payload from a phone with a wrong clock no longer decides what it holds. A body with the same name twice in one object is refused, two installs that take turns at one address are reported, and the checker compares only what a receiver keeps. No field is added and no payload of the apps changes: the Life Dashboard apps meet 1.4 as they are. [Rules added in 1.4](spec/README.md#rules-added-in-14) says what a 1.3 receiver adds, and why each rule fits a minor version.
+
+### Added
+
+- R41 and the terms arrival time and effective time: a receiver that orders payloads by time uses the earlier of a payload's `timestamp` and its own clock at arrival, and keeps that with what it stores and as the start of an install. A `timestamp` in the future is applied and logged. A security fix: one payload from 2099, late or replayed, was taken for a new install that began in 2099, and from then on nothing the phone sent counted. Receivers that order by time have to add it.
+- R42 and S20: nothing is stored from a body in which an object has the same member name twice, at any level, and such a body gets `400`. A security fix: one parser keeps the first value and another the last, so a forwarder and the store behind it, or two receivers, read one signed body as two payloads. The apps never write one.
+- R43: a receiver that recognises new installs says so, in its log or where it shows the address, when two installs keep sending to one address in turn. Each sync of one install replaced the day totals of the other without anyone seeing it.
+- The term kind, for a field that names what a record is, such as a sleep `stage` or an exercise `type` (R4, R24).
+- GOVERNANCE.md: what happens when the editor stops. Released versions stay, co-editors take over, and a fork that keeps the promises of 1.x may keep the name.
+- A signed request with `openssl` and `curl` in README.md and [examples/curl](examples/curl/), checked in CI against the Python reference receiver.
+- **Vectors**: 10 cases (95 in all): a payload and a deletion of the old install at the start of the new one, two installs that take turns, a `timestamp` in 2099, a reinstall with the clock in 2099, a clock set back before a late payload, buckets of an earlier install, a late whole bucket, a deleted record written again after the clock was set back, and a body with a name twice. Every request carries `clock`, the receiver's clock when it arrives, and the 19 cases marked `needs_clock` need it: `check_receiver.py --clock-header` sends it, and both reference receivers read it with `--test-clock`. `malformed.json` holds 428 bodies, with names that stand twice at every depth, and `senders.json` 70 requests. The vectors are at version 5.
+- `vectors/SHA256SUMS`: the checksums of `check_receiver.py` and `payloads.json`, for a copy of the two in another repository. CI checks them.
+
 ### Changed
 
-- `check_receiver.py` compares only what the state command prints. A receiver that keeps less than a payload carries, fewer record types or fewer fields, no longer fails a case or has to print values it does not keep. What it prints is compared as strictly as before: of every type it prints in any case, every record, day and bucket of the case by `uuid`, `date` or `bucket_start`, and no other, and every field it prints in any case with the case's value. A deleted record that is still held, a missing one, a wrong value and a field the case does not have still fail. Every case is now judged once all states are in.
+- R19: a new install is one whose first payload is later than the moment the payload with the highest `sequence` arrived, on the receiver's clock. Version 1.3 compared the two timestamps, and a late payload after the phone's clock was set back was taken for a new install.
+- R25: between a tombstone and a payload of the same install `sequence` decides, and no time. After the phone's clock was set back, a record that was deleted and written again stayed deleted.
+- R38: a payload with the same effective time as the start of the current install counts as one of an earlier install, and of two versions with the same effective time the one from the current install stays. iOS writes whole seconds, so the last payload of one install and the first of the next can carry the same `timestamp`.
+- R17, R33 and R38: a window of buckets is ordered like a record and a day. A bucket with `complete` does not replace a window that came from a newer payload, and a bucket of an earlier install is not added to one.
+- R32: `sequence` belongs to an install, and each install has an address of its own. R32 reads "each install" where it read "each phone".
+- The cases of R29 and R39 are `must` cases, and so are `ios-body-measurements` and the five cases of a `sequence` that is none: 13 cases moved from `should`. At `must` such a case checks that nothing is stored; the exact `400` is checked from `should` on. A receiver that passed the `must` cases with a parser that takes `NaN` no longer does.
+- The table of canonical exercise names (S19) is corrected in three places: `core_training` is a name of its own, `dance_inspired_training` counts toward nothing, and the names Android sends count toward their broader name too. [exercise-types.md](spec/exercise-types.md#what-130-had-differently) lists them. From 1.4.0 on the table is final.
+- `check_receiver.py` compares only what the state command prints. A receiver that keeps fewer record types or fewer fields no longer fails a case or has to print values it does not keep. What it prints is compared as strictly as before: of every type it prints in any case, every record, day and bucket of the case by `uuid`, `date` or `bucket_start`, and no other, and every field it prints in any case with the case's value. Every case is judged once all states are in.
 - Its result says what was compared, such as "records of 1 type, days of 1 type and buckets of 1 type, with 9 fields". A case with nothing of a type the receiver keeps passes on status only and is counted apart. A state command that prints no type at all, such as `{"hrv": {}}`, no longer gives "This receiver passes the MUST cases": the run says that nothing was compared and exits with `1`.
-- `vectors/SHA256SUMS` holds the checksums of `check_receiver.py` and `payloads.json`, for a copy of the two in another repository. CI checks it.
+- `check_sender.py` checks for a name twice in one object (S20).
+- Versioning says in one rule what a patch version may change: the same rules, written down better.
 
 ### Clarified
 
 - A receiver may leave out fields it has no use for, as it may leave out record types (R4), and is held to the types and fields it keeps. It does not make up a value, and does not keep a field with another value than the rules give it. No new requirement.
+- `security.md` says which of its sentences are requirements: only those with MUST, SHOULD or MAY and a rule number, which repeat the Conformance list.
+- `pairing.md` no longer contradicts itself: a code without `v` is refused like one with another `v`, `sources` with values none of which the reader can send is refused while an unknown value next to a known one is skipped, a delivered test ping is not yet a confirmed pairing, and a receiver that uses `sequence` makes a code per phone.
+- The pairing test vector uses a generic home address, `192.168.1.20`, and the link in it changes with that.
+- MQTT, which the apps can also publish to, is named as what it is: not part of this protocol.
+
+### Fixed
+
+- The reference receivers follow R41 to R43: they keep the effective time with every record, day, bucket and tombstone, refuse a body with a name twice, and log a `timestamp` more than 10 minutes ahead and two installs that take turns at one address. CI also posts a few thousand random payloads with sequences that start again and clocks that are wrong to both, and they hold the same afterwards.
+- The Python reference receiver runs on Python 3.9, the `python3` of macOS, and CI tests it there.
 
 ## [1.3.0] - 2026-12-05
 
@@ -124,7 +158,8 @@ The first written version. It describes what Life Dashboard for Android 1.36.0 a
 - **Vectors**: payload vectors built from the apps' documentation and code and checked against the schema, and the answer vectors copied from the Home Assistant integration.
 - **Reference receivers** in Python and TypeScript, tested against the vectors.
 
-[Unreleased]: https://github.com/owen282000/life-dashboard-protocol/compare/1.3.0...HEAD
+[Unreleased]: https://github.com/owen282000/life-dashboard-protocol/compare/1.4.0...HEAD
+[1.4.0]: https://github.com/owen282000/life-dashboard-protocol/releases/tag/1.4.0
 [1.3.0]: https://github.com/owen282000/life-dashboard-protocol/releases/tag/1.3.0
 [1.2.0]: https://github.com/owen282000/life-dashboard-protocol/releases/tag/1.2.0
 [1.1.0]: https://github.com/owen282000/life-dashboard-protocol/releases/tag/1.1.0
