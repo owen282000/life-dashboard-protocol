@@ -4,7 +4,7 @@
 #     docker build -f examples/docker/Dockerfile -t life-dashboard-protocol-receiver .
 #
 # The receiver is one file on the standard library, so the image is Python and that file.
-FROM python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
+FROM python:3.15-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b
 
 LABEL org.opencontainers.image.title="Life Dashboard Protocol reference receiver" \
       org.opencontainers.image.description="The Python reference receiver of the Life Dashboard Protocol: checks X-Signature and keeps the records in SQLite" \
