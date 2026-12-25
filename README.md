@@ -188,7 +188,7 @@ Where the others are ahead:
 - **The Home Assistant app** needs no second app and no receiver. When the latest value per sensor is enough, it is already there.
 - **IEEE 1752.1** is a standard of a standards body. This protocol has one editor, see [GOVERNANCE.md](GOVERNANCE.md). The standard also answers another question: how a measure is written down, not how it travels.
 
-This protocol is new: 1.0.0 is from 4 December 2026, and [ADOPTERS.md](ADOPTERS.md) lists no project by others yet.
+This protocol is new: 1.0.0 is from 4 December 2026. [ADOPTERS.md](ADOPTERS.md) lists two receivers by others, FitPath and Sanguity, and both run the receiver checker in their CI.
 
 ## Versioning
 
