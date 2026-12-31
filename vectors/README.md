@@ -292,7 +292,7 @@ For example a receiver that keeps steps with their count, the steps of a day, an
 ```text
 89 passed, 0 failed, 0 skipped, 6 not compared on storage
 ...
-Result: status and storage. This receiver passes the MUST cases of the Life Dashboard Protocol 1.4.0 vectors, on the status of every response and on what it stores, as far as its state command prints it: records of 1 type, days of 1 type and buckets of 1 type, with 9 fields. 3 MUST cases had nothing of those types and passed on status only.
+Result: status and storage. This receiver passes the MUST cases of the Life Dashboard Protocol 1.5.0 vectors, on the status of every response and on what it stores, as far as its state command prints it: records of 1 type, days of 1 type and buckets of 1 type, with 9 fields. 3 MUST cases had nothing of those types and passed on status only.
 ```
 
 The line `Compared:` above it names the types and fields that were printed in no case. CI runs this receiver: the Python reference receiver behind [thin_state.py](../.github/scripts/thin_state.py), which leaves out everything else.
@@ -321,7 +321,7 @@ jobs:
   protocol:
     runs-on: ubuntu-latest
     env:
-      PROTOCOL: "1.4.0"
+      PROTOCOL: "1.5.0"
     steps:
       - uses: actions/checkout@v7
       - name: Fetch the checker and the vectors
@@ -346,7 +346,7 @@ The other half: the sample payloads in your tests should be ones the apps can se
 
 ```sh
 pip install jsonschema==4.26.0 rfc3339-validator==0.1.4
-curl -fsSLO "https://raw.githubusercontent.com/owen282000/life-dashboard-protocol/1.4.0/schema/payload.schema.json"
+curl -fsSLO "https://raw.githubusercontent.com/owen282000/life-dashboard-protocol/1.5.0/schema/payload.schema.json"
 python3 -c 'import json, sys, jsonschema as j; v = j.Draft7Validator(json.load(open("payload.schema.json")), format_checker=j.Draft7Validator.FORMAT_CHECKER); [v.validate(json.load(open(p))) for p in sys.argv[1:]]' tests/payloads/*.json
 ```
 

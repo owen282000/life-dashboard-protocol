@@ -1,8 +1,8 @@
-# Life Dashboard Protocol 1.4.0
+# Life Dashboard Protocol 1.5.0
 
-Version 1.4.0, 2026-12-14. Changes follow [Versioning](#versioning).
+Version 1.5.0, 2026-12-31. Changes follow [Versioning](#versioning).
 
-> **This is `main`.** Today it holds the released version, [1.4.0](https://github.com/owen282000/life-dashboard-protocol/tree/1.4.0/spec), and no draft of the next one. A change merged for the next version is listed here once it is in, and binds nobody until a release carries it. Build against the [latest release](https://github.com/owen282000/life-dashboard-protocol/releases/latest).
+> **This is `main`.** Today it holds the released version, [1.5.0](https://github.com/owen282000/life-dashboard-protocol/tree/1.5.0/spec), and no draft of the next one. A change merged for the next version is listed here once it is in, and binds nobody until a release carries it. Build against the [latest release](https://github.com/owen282000/life-dashboard-protocol/releases/latest).
 
 The Life Dashboard Protocol is how a phone sends its health data and screen time to a server of the user's choice. An app on the phone reads Health Connect (Android) or Apple Health (iOS), and on Android the phone's screen time, and posts what changed as JSON to an address the user entered. The request is signed with HMAC-SHA256 when the user set a secret. There is no service in between: the phone talks to the receiver directly.
 
@@ -287,6 +287,8 @@ Version 1.2 adds four optional fields that no app sends yet: `method` on `heart_
 Version 1.3 adds one optional field that no app sends yet, `method` on a bucket of `heart_rate_variability`, and the rules listed under [Rules added in 1.3](#rules-added-in-13). No payload of the apps changes. The apps at the versions above meet S1 to S12 and S18; S19 does not bind them, and [exercise-types.md](exercise-types.md) says how their exercise types read as canonical names.
 
 Version 1.4 adds no field. The apps at the versions above meet S20 as they are, and the rules it adds are for receivers, see [Rules added in 1.4](#rules-added-in-14).
+
+Version 1.5 adds one optional field, [`exercise.active_duration_seconds`](payload.md#exercise), and no rule. A receiver that conformed to 1.4 conforms to 1.5 as it is. No app version sends the field yet; the first ones that do are listed here in the next version.
 
 The Life Dashboard receivers at that point are [Life Dashboard for Home Assistant](https://github.com/owen282000/life-dashboard-ha) 1.8.1 and the [Life Dashboard Stack](https://github.com/owen282000/life-dashboard-stack) 1.3.0. Both check the signature and respond with the statuses of [transport.md](transport.md#responses).
 

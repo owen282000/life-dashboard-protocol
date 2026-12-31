@@ -331,12 +331,15 @@ On iOS every sample has a `uuid` of its own. `activity_rings` is the one record 
 | `name` | string | The canonical name of the activity. Android: Health Connect's name for that constant in lower case, such as `"running"` or `"strength_training"`; left out for a constant the app does not know. iOS sends none. Another sender MAY send it, with the same value as its `type` |
 | `title` | string | Android: what the user or the recording app called the session. Left out when there is none |
 | `duration_seconds` | integer | `end_time` minus `start_time`, pauses included |
+| `active_duration_seconds` | integer | How long the session was going: `duration_seconds` without the time it was paused. Optional, never 0 and never more than `duration_seconds` |
 | `kcal` | number | Active energy of the session in kcal. Optional, never 0 |
 | `meters` | number | Distance of the session in meters. Optional, never 0 |
 | `segments` | array | Android: the exercises or sets inside the session, each with `type` (Health Connect's [segment constant](https://developer.android.com/reference/kotlin/androidx/health/connect/client/records/ExerciseSegment) as a string of digits), `start_time`, `end_time` and optional `repetitions`. Left out when the recording app wrote none |
 | `laps` | array | Android: the laps, each with `start_time`, `end_time` and optional `meters`. Left out when there are none |
 
 `kcal` and `meters` are left out when the session has no such figure, when the figure is 0, when the user does not send active calories or distance, and on Android when the app ran out of time to ask for them in that sync. Read a missing one as unknown: when a stored copy of the same `uuid` has the figure, keep it (R34).
+
+`active_duration_seconds` is left out when the sender does not know it. A receiver that wants the workout time reads `active_duration_seconds` and falls back to `duration_seconds`, which may then include pauses. On Android it is there only when the app that wrote the session recorded a pause in it, as a segment of type `"39"`; many apps record none. On iOS it is HealthKit's own duration of the workout, the workout time the Fitness app shows, and it equals `duration_seconds` when the workout was not paused or its app did not record the pause. A rest between sets, segment type `"44"`, belongs to the workout and is not taken off. It follows from the record itself, so R34 does not apply: when a newer copy leaves it out, it is gone.
 
 Every activity has one canonical name with one meaning, whichever sender reports it. [exercise-types.md](exercise-types.md#canonical-names) lists the names and says how to read one from `name`, `type` and the payload's `source`.
 

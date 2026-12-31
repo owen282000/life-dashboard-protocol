@@ -62,6 +62,7 @@ In `daily_totals`, `elevation_gained_meters` and `wheelchair_pushes` come from A
 | `exercise.type` | Health Connect's constant as digits: `"56"`. The name is in `name`: `"running"` | A name: `"running"`, `"hiit"`, `"other"`. The names come from HealthKit. For 68 of the 84 it is the canonical name that Android sends in `name`; the other 16 are mapped in [exercise-types.md](exercise-types.md#ios) |
 | `exercise` | Also `name`, `title`, `segments`, `laps` | None of those four |
 | `exercise.kcal`, `exercise.meters` | What the app that wrote the session recorded between its start and end. A total of 0 is left out, and so is a figure the app ran out of time to ask for in that sync | HealthKit's own figures for the workout. A total of 0 is left out |
+| `exercise.active_duration_seconds` | `duration_seconds` less the pause segments in the session. Left out when the app that wrote it recorded no pause | HealthKit's own duration of the workout, on every workout that has one |
 | `heart_rate_variability_millis` | RMSSD | SDNN. Not the same number, so not one series (R28). Neither app sends `method` yet; a receiver reads the method from `source`, see [payload.md](payload.md#heart-rate-variability) |
 | `blood_glucose.relation_to_meal`, `blood_glucose.meal_type` | Not sent yet. Health Connect holds both | Not sent yet. Apple Health holds only before and after a meal, and no meal type |
 | `blood_pressure.body_position`, `blood_pressure.measurement_location` | Not sent yet. Health Connect holds both | Not sent yet. Apple Health holds neither |
@@ -138,6 +139,7 @@ Version 1.0 describes Android 1.36.0 and iOS 1.15.0 and later. Phones that were 
 | `slots`, `slot_minutes` | Android 1.35.0 |
 | `writeback` on a test ping | Android 1.32.0, iOS 1.13.0 |
 | `method` on `heart_rate_variability`, `relation_to_meal` and `meal_type` on `blood_glucose`, `body_position` and `measurement_location` on `blood_pressure` | Every app version so far: version 1.2 of this specification describes them before an app sends them |
+| `exercise.active_duration_seconds` | Every app version so far: version 1.5 describes it before an app sends it |
 | `method` on a bucket of `heart_rate_variability` | Every app version so far: version 1.3 describes it before an app sends it |
 | `app_version` on a test ping | Android 1.22.0. The schema requires `app_version`, so such a ping does not validate; a receiver stores nothing from a ping either way |
 

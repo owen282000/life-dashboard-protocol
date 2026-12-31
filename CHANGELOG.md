@@ -8,6 +8,14 @@ Each version lists the app versions it describes, then what was **Added** (minor
 
 Nothing yet.
 
+## [1.5.0] - 2026-12-31
+
+A workout can say how long it was going, without its pauses. The apps this version describes are those of 1.4.0: neither sends the field yet.
+
+### Added
+
+- `exercise.active_duration_seconds`: how long a session was going, without its pauses. Optional and additive: `duration_seconds` keeps its meaning, with the pauses in it, and a session whose sender does not know its pauses goes out without the new field. No rule and no vector changes. Asked for in [life-dashboard-companion-app#316](https://github.com/owen282000/life-dashboard-companion-app/issues/316).
+
 ## [1.4.0] - 2026-12-14
 
 A receiver orders payloads by their effective time, the earlier of the `timestamp` and its own clock when the request arrived, so that one payload from a phone with a wrong clock no longer decides what it holds. A body with the same name twice in one object is refused, two installs that take turns at one address are reported, and the checker compares only what a receiver keeps. No field is added and no payload of the apps changes: the Life Dashboard apps meet 1.4 as they are. [Rules added in 1.4](spec/README.md#rules-added-in-14) says what a 1.3 receiver adds, and why each rule fits a minor version.
@@ -158,7 +166,8 @@ The first written version. It describes what Life Dashboard for Android 1.36.0 a
 - **Vectors**: payload vectors built from the apps' documentation and code and checked against the schema, and the answer vectors copied from the Home Assistant integration.
 - **Reference receivers** in Python and TypeScript, tested against the vectors.
 
-[Unreleased]: https://github.com/owen282000/life-dashboard-protocol/compare/1.4.0...HEAD
+[Unreleased]: https://github.com/owen282000/life-dashboard-protocol/compare/1.5.0...HEAD
+[1.5.0]: https://github.com/owen282000/life-dashboard-protocol/releases/tag/1.5.0
 [1.4.0]: https://github.com/owen282000/life-dashboard-protocol/releases/tag/1.4.0
 [1.3.0]: https://github.com/owen282000/life-dashboard-protocol/releases/tag/1.3.0
 [1.2.0]: https://github.com/owen282000/life-dashboard-protocol/releases/tag/1.2.0
